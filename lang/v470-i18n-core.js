@@ -593,6 +593,43 @@ it:[
 [/^Legendary .+? Chests converted to ORV$/,'Casse Badge Ufficiale Leggendario convertite in ORV']
 ]
 };
+function qa21PlannerTranslate(raw,lang){
+ const m=raw.match(/^ORV planning value: ([\d,]+) actual ORV \+ ([\d,]+) Badge Chests × ([\d,]+) ORV = ([\d,]+) ORV available\. ([\d,]+) badge equivalents are supplied by your existing ORV inventory before any Badge Chest conversion\. (.+?) ([\d,]+) chests remain unconverted\. This is a planning conversion, not physical ORV held\. Existing ORV is always used first; Badge Chest conversion is only for any remaining shortfall and is capped at the selected Officer's target\.$/);
+ if(!m)return null;
+ const [,direct,converted,rate,total,equivalents,need,unused]=m;
+ let recommendation='';
+ if(need.startsWith('Your existing ORV inventory,')){
+  recommendation=({
+   fr:'Votre stock actuel d’ORV, avec les badges déjà détenus, suffit pour atteindre l’objectif de badges de cet officier. Action recommandée : utilisez les ORV existants ; ne convertissez aucun coffre de badges.',
+   de:'Ihr vorhandener ORV-Bestand reicht zusammen mit den bereits vorhandenen Abzeichen für das Badge-Ziel dieses Offiziers aus. Empfehlung: Verwenden Sie zuerst die vorhandenen ORV; wandeln Sie keine Badge-Truhen um.',
+   it:'Le ORV già possedute, insieme ai badge già disponibili, sono sufficienti per raggiungere l’obiettivo di badge di questo Ufficiale. Azione consigliata: usa le ORV esistenti; non convertire alcuna Cassa Badge.'
+  })[lang];
+ }else{
+  let n=need.match(/After using existing ORV first, ([\d,]+) Badge Chests would be needed to cover the remaining target, but only ([\d,]+) are available; all available chests are converted\./);
+  if(n){
+   recommendation=({
+    fr:`Après utilisation des ORV existants, ${n[1]} coffres de badges seraient nécessaires pour couvrir le déficit restant, mais seuls ${n[2]} sont disponibles ; tous les coffres disponibles seront convertis.`,
+    de:`Nach Verwendung der vorhandenen ORV wären ${n[1]} Badge-Truhen erforderlich, um den verbleibenden Bedarf zu decken. Es sind jedoch nur ${n[2]} verfügbar; alle verfügbaren Truhen werden umgewandelt.`,
+    it:`Dopo aver usato prima le ORV esistenti, servirebbero ${n[1]} Casse Badge per coprire il fabbisogno residuo, ma ne sono disponibili solo ${n[2]}; tutte le casse disponibili verranno convertite.`
+   })[lang];
+  }else{
+   n=need.match(/After using existing ORV first, convert only ([\d,]+) of the ([\d,]+) available Badge Chests to cover the remaining target\./);
+   if(!n)return null;
+   recommendation=({
+    fr:`Après utilisation des ORV existants, convertissez uniquement ${n[1]} des ${n[2]} coffres de badges disponibles pour couvrir le déficit restant.`,
+    de:`Verwenden Sie zuerst die vorhandenen ORV und wandeln Sie anschließend nur ${n[1]} der ${n[2]} verfügbaren Badge-Truhen um, um den verbleibenden Bedarf zu decken.`,
+    it:`Dopo aver usato prima le ORV esistenti, converti solo ${n[1]} delle ${n[2]} Casse Badge disponibili per coprire il fabbisogno residuo.`
+   })[lang];
+  }
+ }
+ if(!recommendation)return null;
+ const translations={
+  fr:`Valeur ORV de planification : ${direct} ORV réellement détenus + ${converted} coffres de badges × ${rate} ORV = ${total} ORV disponibles. ${equivalents} équivalents en badges proviennent de votre stock actuel d’ORV avant toute conversion de coffre. ${recommendation} ${unused} coffres restent non convertis. Il s’agit d’une conversion de planification, et non d’ORV réellement détenus. Les ORV existants sont toujours utilisés en premier ; la conversion des coffres de badges ne couvre que le déficit restant et est limitée à l’objectif de l’officier sélectionné.`,
+  de:`ORV-Planungswert: ${direct} tatsächlich vorhandene ORV + ${converted} Badge-Truhen × ${rate} ORV = ${total} ORV verfügbar. ${equivalents} Badge-Äquivalente stammen zunächst aus Ihrem vorhandenen ORV-Bestand, bevor Badge-Truhen umgewandelt werden. ${recommendation} ${unused} Truhen bleiben ungewandelt. Dies ist eine Planungsumrechnung und kein tatsächlich vorhandener ORV-Bestand. Vorhandene ORV werden immer zuerst verwendet; Badge-Truhen werden nur für den verbleibenden Fehlbestand und höchstens bis zum Ziel des ausgewählten Offiziers umgewandelt.`,
+  it:`Valore ORV di pianificazione: ${direct} ORV effettivamente possedute + ${converted} Casse Badge × ${rate} ORV = ${total} ORV disponibili. ${equivalents} badge equivalenti provengono dalle ORV già possedute, prima di convertire qualsiasi Cassa Badge. ${recommendation} ${unused} casse restano non convertite. Questa è una conversione ai fini della pianificazione, non ORV fisicamente possedute. Le ORV esistenti vengono sempre utilizzate per prime; la conversione delle Casse Badge copre solo il fabbisogno residuo ed è limitata all’obiettivo dell’Ufficiale selezionato.`
+ };
+ return translations[lang]||null;
+}
 function qa21ResidualTranslate(raw,lang){
  for(const [rx,replacement] of (QA21_RESIDUAL[lang]||[])){if(rx.test(raw))return raw.replace(rx,replacement);}
  return null;
@@ -603,7 +640,7 @@ function legacyPatternTranslate(raw,lang){
  for(const group of groups){for(const [rx,replacement] of (group[lang]||[])){const match=rx.exec(raw);if(match)return raw.replace(rx,replacement);}}
  return null;
 }
-function translateString(source,lang){const raw=String(source==null?'':source),l=norm(lang||active);if(l==='en'||!raw)return raw;const qa21=qa21ResidualTranslate(raw,l);if(qa21!==null)return qa21;if(l==='it'){const badgeFix={'Legendary Officer Badge':'Badge Ufficiale Leggendario','Epic Officer Badge':'Badge Ufficiale Epico','Elite Officer Badge':'Badge Ufficiale Elite','Legendary Badge Officer':'Badge Ufficiale Leggendario','Epic Badge Officer':'Badge Ufficiale Epico','Elite Badge Officer':'Badge Ufficiale Elite'};if(badgeFix[raw])return badgeFix[raw];}const e=bySource[raw];if(e&&e[l])return e[l];const v=templateTranslate(raw,l);if(v!==raw)return v;const targeted=targetedTranslate(raw,l);if(targeted!==raw)return targeted;const legacy=legacyPatternTranslate(raw,l);if(legacy!==null&&legacy!==raw)return legacy;return glossaryTranslate(raw,l)}
+function translateString(source,lang){const raw=String(source==null?'':source),l=norm(lang||active);if(l==='en'||!raw)return raw;const planner=qa21PlannerTranslate(raw,l);if(planner!==null)return planner;const qa21=qa21ResidualTranslate(raw,l);if(qa21!==null)return qa21;if(l==='it'){const badgeFix={'Legendary Officer Badge':'Badge Ufficiale Leggendario','Epic Officer Badge':'Badge Ufficiale Epico','Elite Officer Badge':'Badge Ufficiale Elite','Legendary Badge Officer':'Badge Ufficiale Leggendario','Epic Badge Officer':'Badge Ufficiale Epico','Elite Badge Officer':'Badge Ufficiale Elite'};if(badgeFix[raw])return badgeFix[raw];}const e=bySource[raw];if(e&&e[l])return e[l];const v=templateTranslate(raw,l);if(v!==raw)return v;const targeted=targetedTranslate(raw,l);if(targeted!==raw)return targeted;const legacy=legacyPatternTranslate(raw,l);if(legacy!==null&&legacy!==raw)return legacy;return glossaryTranslate(raw,l)}
 function excluded(node){const p=node&&node.parentElement;if(!p||/^(SCRIPT|STYLE|NOSCRIPT|TEXTAREA|CODE|PRE)$/i.test(p.tagName))return true;return!!p.closest('[data-kow-i18n-ignore],#languageQaPanel,#languageQaResults,#appLanguage')}
 function translateTextNode(node){if(!node||node.nodeType!==3||excluded(node))return;const current=node.nodeValue||'';if(!textBase.has(node)||(textLast.has(node)&&current!==textLast.get(node)))textBase.set(node,current);const source=textBase.get(node),lead=(source.match(/^\s*/)||[''])[0],trail=(source.match(/\s*$/)||[''])[0],next=active==='en'?source.trim():translateString(source.trim(),active),value=lead+next+trail;textLast.set(node,value);if(current!==value)node.nodeValue=value}
 function translateAttributes(root){const els=[];if(root.nodeType===1)els.push(root);if(root.querySelectorAll)els.push(...root.querySelectorAll('[placeholder],[title],[aria-label],[alt]'));for(const el of els){if(el.closest('[data-kow-i18n-ignore],#languageQaPanel,#languageQaResults,#appLanguage'))continue;let base=attrBase.get(el),last=attrLast.get(el);if(!base){base={};attrBase.set(el,base)}if(!last){last={};attrLast.set(el,last)}for(const a of ['placeholder','title','aria-label','alt'])if(el.hasAttribute(a)){const now=el.getAttribute(a);if(!(a in base)||(a in last&&now!==last[a]))base[a]=now;const next=active==='en'?base[a]:translateString(base[a],active);last[a]=next;if(now!==next)el.setAttribute(a,next)}}}
