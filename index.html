@@ -545,6 +545,17 @@ border-radius:18px!important;padding:18px!important;box-shadow:0 14px 36px rgba(
 }
 html[lang="fr"] #help .card,html[lang="de"] #help .card,html[lang="it"] #help .card{background:#090909!important;}
 
+
+/* Compare Officer Progress filters: keep visible and wrap cleanly on mobile. */
+#progress #compareStatusFilters{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px}
+#progress #compareStatusFilters > b{flex:0 0 100%}
+#progress #compareStatusFilters > label{display:inline-flex;align-items:center;gap:6px;margin:0;white-space:nowrap}
+@media(max-width:760px){
+ #progress #compareStatusFilters{display:flex!important;flex-wrap:wrap!important;gap:8px 14px!important}
+ #progress #compareStatusFilters > b{flex:0 0 100%}
+ #progress #compareStatusFilters > label{display:inline-flex!important;align-items:center!important;white-space:nowrap}
+ #progress #compareStatusFilters input[type="checkbox"]{width:20px!important;min-width:20px;height:20px;flex:0 0 20px;margin:0}
+}
 </style>
 <script>
 (function(){
@@ -883,8 +894,8 @@ button:disabled,.app-action-primary:disabled,.app-action-save:disabled,.app-acti
   <article class="card">
     <h2>🔎 Compare Officer Progress</h2>
     <p class="notice">Choose any saved Officers to compare their actual saved progress. Shared inventory is not counted as completed progress.</p>
-    <div id="compareStatusFilters" class="notice" style="display:flex;gap:18px;flex-wrap:nowrap;align-items:center;margin-bottom:12px">
-      <b>Compare:</b>
+    <div id="compareStatusFilters" class="notice" style="display:flex;gap:18px;flex-wrap:wrap;align-items:center;margin-top:12px;margin-bottom:12px">
+      <b>Show:</b>
       <label><input type="checkbox" class="compareStatusFilter" value="maxed" checked> MAXED</label>
       <label><input type="checkbox" class="compareStatusFilter" value="progress" checked> IN PROGRESS</label>
       <label><input type="checkbox" class="compareStatusFilter" value="notStarted" checked> NOT STARTED</label>
