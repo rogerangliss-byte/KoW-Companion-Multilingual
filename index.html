@@ -2196,6 +2196,9 @@ function syncMainTrainingFromSlider(){
  $('training').value=v;
  if($('trainingExact'))$('trainingExact').value=v;
  if($('trainingLabel'))$('trainingLabel').textContent=v;
+
+
+ calculate();
 }
 function syncMainTrainingFromExact(){
  if(!primarySkillsComplete()){$('trainingExact').value=0;$('training').value=0;if($('trainingLabel'))$('trainingLabel').textContent='0';calculate();return;}
