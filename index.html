@@ -797,23 +797,6 @@ button:disabled,.app-action-primary:disabled,.app-action-save:disabled,.app-acti
 @media(max-width:760px){.v440-summary,.v440-scenario-grid{grid-template-columns:1fr}}
 </style>
 
-<style id="compare-officer-progress-controls">
-#progress #compareStatusFilters{display:flex!important;flex-wrap:wrap!important;align-items:center!important;gap:8px 14px!important;}
-#progress #compareStatusFilters > b{flex:0 0 100%;}
-#progress #compareStatusFilters > label{display:inline-flex!important;align-items:center!important;gap:6px!important;margin:0!important;white-space:nowrap;max-width:100%;}
-#progress #compareStatusFilters input[type="checkbox"]{width:20px!important;min-width:20px;height:20px;flex:0 0 20px;margin:0;}
-#progress #compareStatusFilters > label[for="compareProgressSortOrder"]{display:flex!important;flex:1 1 100%!important;flex-direction:column;align-items:stretch;gap:5px;margin:4px 0 0!important;min-width:0;}
-#progress #compareProgressSortOrder{width:100%!important;min-width:0!important;}
-@media(max-width:760px){
- #progress #compareStatusFilters + div{display:flex!important;flex-wrap:wrap!important;gap:8px!important;}
- #progress #compareStatusFilters + div button{flex:1 1 110px;min-width:0;white-space:normal;}
- #progress #compareProgressChoices{grid-template-columns:minmax(0,1fr)!important;gap:8px!important;}
- #progress #compareProgressChoices > label{display:grid!important;grid-template-columns:20px 42px minmax(0,1fr);align-items:center!important;justify-content:start!important;gap:10px!important;width:100%;min-width:0;min-height:58px;padding:8px 10px!important;}
- #progress #compareProgressChoices > label input[type="checkbox"]{width:20px!important;min-width:20px;height:20px;margin:0;}
- #progress #compareProgressChoices > label img.progress-officer-portrait{display:block!important;width:42px!important;height:52px!important;max-width:42px;object-fit:cover;}
- #progress #compareProgressChoices > label span{min-width:0;overflow-wrap:anywhere;line-height:1.25;}
-}
-</style>
 </head>
 <body>
 <header class="topbar">
@@ -916,15 +899,6 @@ button:disabled,.app-action-primary:disabled,.app-action-save:disabled,.app-acti
       <label><input type="checkbox" class="compareStatusFilter" value="maxed" checked> MAXED</label>
       <label><input type="checkbox" class="compareStatusFilter" value="progress" checked> IN PROGRESS</label>
       <label><input type="checkbox" class="compareStatusFilter" value="notStarted" checked> NOT STARTED</label>
-      <b>Rarity:</b>
-      <label><input type="checkbox" class="compareRarityFilter" value="Legendary" checked> LEGENDARY</label>
-      <label><input type="checkbox" class="compareRarityFilter" value="Epic" checked> EPIC</label>
-      <label><input type="checkbox" class="compareRarityFilter" value="Elite" checked> ELITE</label>
-      <label for="compareProgressSortOrder" style="margin-left:auto">Sort:
-        <select id="compareProgressSortOrder" aria-label="Sort Compare Officer list" style="width:auto;min-width:190px">
-          <option value="recommended">Recommended order</option><option value="season" selected>Season — newest first</option><option value="role">Role</option><option value="progress">Progress — highest first</option><option value="priority">Upgrade priority — lowest first</option>
-        </select>
-      </label>
     </div>
     <div style="display:flex;gap:8px;flex-wrap:nowrap;margin-bottom:12px">
       <button type="button" id="compareProgressSelectAll" class="app-action-secondary">Select All</button>
@@ -1577,12 +1551,12 @@ function restoreOfficerFilterState(){
 }
 function saveStatusFilterState(){
  const map=sel=>Object.fromEntries([...document.querySelectorAll(sel)].map(x=>[x.value,!!x.checked]));
- saveUiState({progressFilters:map('.progressStatusFilter'),compareFilters:map('.compareStatusFilter'),compareRarityFilters:map('.compareRarityFilter')});
+ saveUiState({progressFilters:map('.progressStatusFilter'),compareFilters:map('.compareStatusFilter')});
 }
 function restoreStatusFilterState(){
  const st=getUiState();
  const apply=(sel,map)=>{if(!map)return;document.querySelectorAll(sel).forEach(x=>{if(Object.prototype.hasOwnProperty.call(map,x.value))x.checked=!!map[x.value]})};
- apply('.progressStatusFilter',st.progressFilters);apply('.compareStatusFilter',st.compareFilters);apply('.compareRarityFilter',st.compareRarityFilters);
+ apply('.progressStatusFilter',st.progressFilters);apply('.compareStatusFilter',st.compareFilters);
 }
 function saveComparePickState(){
  const names=[...document.querySelectorAll('.progressComparePick:checked')].map(x=>String(x.closest('label')?.querySelector('span')?.textContent||'').trim()).filter(Boolean);
@@ -3069,7 +3043,7 @@ function savedOfficerProgressData(){
   const xpShort=level>=70?0:Math.max(0,MAX_XP-xpUsed),xp=level>=70?100:savedPct(xpUsed,MAX_XP);
   const maxed=developmentComplete&&currentStar>=5&&level>=70,overall=maxed?100:Math.round(((dev+stars+xp)/3)*10)/10;
   const hasProgress=badgesUsed>0||paidSkillUpgrades>0||currentStar>0||level>1,notStarted=!maxed&&!hasProgress,status=maxed?'MAXED':hasProgress?'IN PROGRESS':'NOT STARTED';
-  return {name:displayName,season,rarity:officerRarity(o),role:officerRole(o),releaseOrder:officers.indexOf(o),overall,dev,stars,xp,badgeShort,officerBadgeShort,skillBadgeShort,starShort,xpShort,maxed,notStarted,status};
+  return {name:displayName,season,overall,dev,stars,xp,badgeShort,officerBadgeShort,skillBadgeShort,starShort,xpShort,maxed,notStarted,status};
  }).sort((a,b)=>{
   const statusRank=r=>r.maxed?0:(r.notStarted?2:1),seasonRank=s=>{const v=String(s||'').trim().toLowerCase();if(v==='original')return 0;const m=v.match(/^s(\d+)$/);return m?Number(m[1]):0;};
   const officerDbIndex=name=>officers.findIndex(o=>String(o.name||'').trim()===String(name||'').trim());
@@ -3086,44 +3060,27 @@ function renderSavedOfficerProgress(){
  body.innerHTML=rows.length?rows.map(r=>'<tr><td><b>'+esc(r.name)+'</b></td><td>'+meter(r.overall)+'</td><td>'+meter(r.dev)+'</td><td>'+meter(r.stars)+'</td><td>'+meter(r.xp)+'</td><td>'+fmt(r.officerBadgeShort)+'</td><td>'+fmt(r.skillBadgeShort)+'</td><td>'+fmt(r.starShort)+'</td><td>'+fmt(r.xpShort)+'</td><td class="'+(r.maxed?'status-ready':r.notStarted?'':'status-progress')+'">'+r.status+'</td></tr>').join(''):'<tr><td colspan="10" class="muted">No saved Officers match the selected status filters.</td></tr>';
 }
 document.addEventListener('DOMContentLoaded',()=>{restoreStatusFilterState();setTimeout(renderSavedOfficerProgress,0)});
-function sortSavedOfficerProgressRows(rows,mode='recommended'){
- const seasonRank=s=>{const v=String(s||'').trim().toLowerCase();if(v==='original')return 0;const m=v.match(/^s(\d+)$/);return m?Number(m[1]):0;};
- const rarityRank=r=>({Legendary:0,Epic:1,Elite:2})[r]??3;
- const statusRank=r=>r.maxed?0:(r.notStarted?2:1);
- const byName=(a,b)=>String(a.name).localeCompare(String(b.name));
- const release=(a,b)=>(Number(a.releaseOrder)||0)-(Number(b.releaseOrder)||0)||byName(a,b);
- return rows.slice().sort((a,b)=>{
-  if(mode==='season')return seasonRank(b.season)-seasonRank(a.season)||release(a,b);
-  if(mode==='rarity')return rarityRank(a.rarity)-rarityRank(b.rarity)||release(a,b);
-  if(mode==='rarity-legendary'||mode==='rarity-epic'||mode==='rarity-elite'){
-   const target=mode==='rarity-legendary'?'Legendary':mode==='rarity-epic'?'Epic':'Elite';
-   return Number(b.rarity===target)-Number(a.rarity===target)||release(a,b);
-  }
-  if(mode==='role')return String(a.role||'').localeCompare(String(b.role||''))||release(a,b);
-  if(mode==='progress')return b.overall-a.overall||release(a,b);
-  if(mode==='priority')return Number(a.maxed)-Number(b.maxed)||a.overall-b.overall||release(a,b);
-  return statusRank(a)-statusRank(b)||release(a,b);
- });
-}
 function compareStatusAllowed(r){
- const statusBoxes=[...document.querySelectorAll('.compareStatusFilter')];
- const selectedStatus=new Set(statusBoxes.filter(x=>x.checked).map(x=>x.value));
- const statusAllowed=!statusBoxes.length||(
-  r.maxed?selectedStatus.has('maxed'):
-  r.notStarted?selectedStatus.has('notStarted'):
-  selectedStatus.has('progress')
- );
- const rarityBoxes=[...document.querySelectorAll('.compareRarityFilter')];
- const selectedRarity=new Set(rarityBoxes.filter(x=>x.checked).map(x=>x.value));
- const rarityAllowed=!rarityBoxes.length||selectedRarity.has(r.rarity);
- return statusAllowed&&rarityAllowed;
+ const boxes=[...document.querySelectorAll('.compareStatusFilter')];
+ if(!boxes.length)return true;
+ const selected=new Set(boxes.filter(x=>x.checked).map(x=>x.value));
+ if(r.maxed)return selected.has('maxed');
+ if(r.notStarted)return selected.has('notStarted');
+ return selected.has('progress');
 }
 function renderProgressCompareChoices(){
  const box=document.getElementById('compareProgressChoices'); if(!box)return;
- const mode=document.getElementById('compareProgressSortOrder')?.value||'season';
- const rows=sortSavedOfficerProgressRows(savedOfficerProgressData().filter(compareStatusAllowed),mode);
- box.innerHTML=rows.length?rows.map((r,i)=>`<label style="display:flex;align-items:center;gap:8px;padding:8px;border:1px solid #4a3a12;border-radius:8px"><input type="checkbox" class="progressComparePick" value="${i}"> <img class="progress-officer-portrait" data-compare-portrait="${esc(r.name)}" alt="${esc(r.name)} portrait" style="display:block;width:34px;height:42px;object-fit:cover;border-radius:5px;flex:0 0 auto"> <span>${esc(r.name)}</span></label>`).join(''):'No saved Officer profiles.';
- box.querySelectorAll('img[data-compare-portrait]').forEach(img=>setPortraitWithFallback(img,null,officerPortraitCandidates(img.dataset.comparePortrait)));
+ const seasonRank=s=>{
+   const v=String(s||'').trim().toLowerCase();
+   if(v==='original')return 0;
+   const m=v.match(/^s(\d+)$/);
+   return m?Number(m[1]):999;
+ };
+ const rows=savedOfficerProgressData().filter(compareStatusAllowed).slice().sort((a,b)=>
+   seasonRank(b.season)-seasonRank(a.season) ||
+   String(a.name).localeCompare(String(b.name))
+ );
+ box.innerHTML=rows.length?rows.map((r,i)=>`<label style="display:flex;align-items:center;gap:8px;padding:8px;border:1px solid #4a3a12;border-radius:8px"><input type="checkbox" class="progressComparePick" value="${i}"> <span>${esc(r.name)}</span></label>`).join(''):'No saved Officer profiles.';
  box.dataset.compareRows=JSON.stringify(rows);restoreComparePickState();
 }
 function runProgressComparison(){
@@ -3155,18 +3112,13 @@ document.addEventListener('DOMContentLoaded',()=>{
  document.querySelectorAll('.progressStatusFilter').forEach(x=>x.addEventListener('change',()=>{
    saveStatusFilterState();renderSavedOfficerProgress();
  }));
- document.getElementById('compareProgressSortOrder')?.addEventListener('change',()=>{
-   renderProgressCompareChoices();
-   if(document.getElementById('compareProgressResultsWrap')?.style.display!=='none')runProgressComparison();
- });
- document.querySelectorAll('.compareStatusFilter,.compareRarityFilter').forEach(x=>x.addEventListener('change',()=>{
+ document.querySelectorAll('.compareStatusFilter').forEach(x=>x.addEventListener('change',()=>{
    saveStatusFilterState();renderProgressCompareChoices();
    const wrap=document.getElementById('compareProgressResultsWrap');
    const rec=document.getElementById('compareProgressRecommendation');
    if(wrap)wrap.style.display='none';
    if(rec)rec.style.display='none';
  }));
-});
 });
 
 
